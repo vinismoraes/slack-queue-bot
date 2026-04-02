@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"slack-queue-bot/internal/interfaces"
+	"slack-queue-bot/internal/utils"
 	"slack-queue-bot/internal/models"
 )
 
@@ -86,7 +87,7 @@ func (qs *QueueService) JoinQueue(userID, username, environment, tag string, dur
 				if !tagObj.ExpiresAt.IsZero() {
 					timeLeft := tagObj.ExpiresAt.Sub(time.Now())
 					if timeLeft > 0 {
-						msg += fmt.Sprintf(" (expires in %s)", formatDuration(timeLeft))
+						msg += fmt.Sprintf(" (expires in %s)", utils.FormatDuration(timeLeft))
 					}
 				}
 				qs.notification.NotifyUserBlock(userID, "🔴", "Already Assigned", msg, "You cannot queue for a tag you already have.")
@@ -353,31 +354,6 @@ func (qs *QueueService) IsQueueEmpty(environment, tag string) bool {
 	return isEmpty
 }
 
-// formatDuration formats a duration in a human-readable way
-func formatDuration(d time.Duration) string {
-	if d < time.Minute {
-		return "less than 1 minute"
-	}
-	if d < time.Hour {
-		minutes := int(d.Minutes())
-		if minutes == 1 {
-			return "1 minute"
-		}
-		return fmt.Sprintf("%d minutes", minutes)
-	}
-	hours := int(d.Hours())
-	minutes := int(d.Minutes()) % 60
-	if minutes == 0 {
-		if hours == 1 {
-			return "1 hour"
-		}
-		return fmt.Sprintf("%d hours", hours)
-	}
-	if hours == 1 {
-		return fmt.Sprintf("1 hour %d minutes", minutes)
-	}
-	return fmt.Sprintf("%d hours %d minutes", hours, minutes)
-}
 
 // ReleaseUserTags releases all tags assigned to a user
 func (qs *QueueService) ReleaseUserTags(userID string) ([]string, error) {

@@ -1,9 +1,5 @@
-/Dockerfile
-/IMPROVEMENTS.md
-/Makefile
-/bin
-/setup.sh
-/slack-queue-bot.env
-data/queue.db*
+bin/
+data/
 .env
-data/queue_bot.db
+*.db
+*.backup*

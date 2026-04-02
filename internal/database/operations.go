@@ -56,7 +56,7 @@ func generateDisplayName(name string) string {
 	displayName := strings.ReplaceAll(name, "-", " ")
 	words := strings.Fields(displayName)
 	for i, word := range words {
-		words[i] = strings.Title(strings.ToLower(word))
+		words[i] = strings.ToUpper(word[:1]) + strings.ToLower(word[1:])
 	}
 	return strings.Join(words, " ")
 }

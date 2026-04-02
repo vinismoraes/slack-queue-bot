@@ -1,112 +1,77 @@
 # Slack Queue Bot
 
-A Slack bot for managing test environment queues with automatic tag assignment and expiration.
+A Slack bot for managing shared test environment queues. Users can reserve environment tags, join queues when tags are occupied, and get notified when tags become available.
 
 ## Features
 
-- Queue management for test environments
-- Automatic tag assignment and expiration (30-second intervals)
-- User position tracking and wait time estimation
-- Admin privilege system with visual indicators
-- Interactive Slack UI with contextual buttons
-- Silent status updates (no channel spam)
-- Background expiration service for automatic cleanup
+- **Environment queues** — reserve tags across multiple environments with configurable durations
+- **Automatic expiration** — assignments expire after the requested duration, notifying the next user in queue
+- **Slack modals** — interactive UI for joining queues, releasing tags, and managing assignments
+- **Admin controls** — clear queues, release all tags, manage configuration
+- **Ephemeral status** — per-user status messages with contextual action buttons
+- **SQLite storage** — persistent state with automatic migration from JSON config
 
-## Admin Setup
+## Architecture
 
-### Setting Up the First Admin
+```
+main.go              Application lifecycle, DI wiring, HTTP server
+events.go            Slack Events API handling (app mentions)
+interactive.go       Interactive event routing (button clicks)
+modals.go            Modal UI builders (join queue, release tags, manage all)
+modal_submissions.go Modal form submission handlers
+helpers.go           Shared Application methods (status updates, queue helpers)
 
-When setting up the bot for the first time, you need to configure at least one admin user:
-
-1. **Get your Slack User ID**:
-   - Go to your Slack profile
-   - Click "More" → "Copy member ID"
-   - Your user ID will look like `U095P7EPAT1`
-
-2. **Set the bootstrap admin environment variable**:
-   ```bash
-   export ADMIN_USER_ID=U095P7EPAT1  # Replace with your actual user ID
-   ```
-
-3. **Start the bot**:
-   ```bash
-   ADMIN_USER_ID=U095P7EPAT1 go run main.go
-   # or with the compiled binary:
-   ADMIN_USER_ID=U095P7EPAT1 ./slack-queue-bot
-   ```
-
-4. **Verify admin access**:
-   - Use `@bot help` in your Slack channel
-   - You should see the "🔑 Admin Commands" section
-   - Your status messages will show a crown (👑) indicator
-
-### Managing Additional Admins
-
-Once you have admin access, you can manage other admin users:
-
-```bash
-# List current admins
-@bot manage-admins list
-
-# Add a new admin (supports @mentions)
-@bot manage-admins add @username
-@bot manage-admins add U123456789
-
-# Remove an admin
-@bot manage-admins remove U123456789
+internal/
+  config/            Configuration management (DB-backed, JSON migration)
+  database/          SQLite database layer and repository
+  handlers/          Slack event and HTTP request handlers
+  interfaces/        Service and repository contracts
+  models/            Domain models (Queue, Tag, Environment, Config)
+  services/          Business logic (queue, tag, notification, expiration)
+  utils/             Duration formatting, string utilities
 ```
 
-**Note**: You cannot remove yourself if you're the only admin.
+## Setup
 
-## Admin Features
+### Prerequisites
 
-Admins have access to additional commands and visual indicators:
+- Go 1.21+
+- A Slack app with Socket Mode enabled
+- App-level token (`xapp-...`) and bot token (`xoxb-...`)
 
-### Visual Indicators
-- 👑 Crown emoji next to admin names in status messages
-- "👑 _Admin controls visible_" context in status displays
-- Dedicated "🔑 Admin Commands" section in help
+### Environment Variables
 
-### Admin-Only Commands
-- `@bot assign` - Manually assign next user in queue
-- `@bot force-cleanup` - Force immediate cleanup of expired tags
-- `@bot clear [queue|tags|all]` - Clear queue and/or release tags
-- `@bot manage-admins [list|add|remove]` - Manage admin privileges
+| Variable | Required | Description |
+|---|---|---|
+| `SLACK_BOT_TOKEN` | Yes | Bot user OAuth token |
+| `SLACK_APP_TOKEN` | Yes | App-level token for Socket Mode |
+| `SLACK_CHANNEL_ID` | Yes | Channel for queue status broadcasts |
+| `ADMIN_USER_ID` | No | Bootstrap admin user on first run |
+| `DATA_DIR` | No | SQLite data directory (default: `./data`) |
+| `CONFIG_PATH` | No | Legacy JSON config path (default: `./config.json`) |
 
-### Improved Command Names
-For better clarity, the following aliases are available:
-- `@bot force-cleanup` (alias for `cleanup`)
-- `@bot clear` (alias for `clean`)
-- `@bot manage-admins` (alias for `admin`)
-
-## Configuration
-
-The bot uses a database to store configuration settings for test environments, tags, and settings. Configuration is managed through database operations.
-
-### Key Settings
-- `max_queue_size`: Maximum number of users in queue
-- `default_duration`: Default assignment duration
-- `max_duration`: Maximum allowed assignment duration
-- `expiration_check`: Background expiration check interval (30 seconds)
-- `admin_users`: Admin user IDs (managed via bot commands)
-
-## Development
+### Run
 
 ```bash
-# Install dependencies
-go mod download
-
-# Run the bot
-go run main.go
-
-# Build binary
-go build -o slack-queue-bot .
+cp .env.example .env   # fill in your tokens
+make run
 ```
 
-## Environment Variables
+### Test
 
-- `SLACK_BOT_TOKEN`: Your Slack bot token
-- `SLACK_APP_TOKEN`: Your Slack app token for socket mode
-- `SLACK_CHANNEL_ID`: Channel ID where the bot operates
-- `ADMIN_USER_ID`: Bootstrap admin user ID (first-time setup only)
-- `DATA_DIR`: Directory for data storage (default: "./data")
+```bash
+make test
+```
+
+## Usage
+
+Mention the bot in the configured channel:
+
+- `@bot status` — show your current assignments and queue positions
+- `@bot help` — list available commands
+
+Interactive buttons appear in status messages for joining queues, releasing tags, and managing assignments.
+
+## License
+
+MIT
